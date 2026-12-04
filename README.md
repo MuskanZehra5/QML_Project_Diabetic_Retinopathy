@@ -1,22 +1,37 @@
 # QML_Project_Diabetic_Retinopathy
 
-The folders FEATURES, RESULTS and SPLITS have data in the csv recording the outputs of the executions
+This repository contains the implementation and experimental results for our Quantum Machine Learning project on diabetic retinopathy classification under domain shift.
 
-for 2.8k images
-https://drive.google.com/drive/folders/1hr983pZ3Yt52Kbqwqcdhla9dRfBgeh5X
+The project investigates whether a Variational Quantum Classifier (VQC) can adapt to a new clinical population using fewer ophthalmologist-labelled retinal images compared with classical machine-learning models.
 
-for 11.1k images 
-https://drive.google.com/drive/folders/1ytnVsUmdy8fQm3kGfgJuTDpRQOSjZUlK
+The project uses:
+- MMRDR-CFP as the public retinal image dataset.
+- DFPD as the external local clinical dataset.
+- ResNet18 for image representation and feature extraction.
+- Classical machine-learning models and an 8-qubit Variational Quantum Classifier for classification.
 
-256 IMAGES DATA 
-https://drive.google.com/drive/folders/117dcw4fLkR1CKdGEGM2chejQQbxG6838
+## Dataset and Experiment Resources
 
+### Google Drive Folders
 
-## Part 1 – Dataset Preparation, ResNet18 Training & Feature Extraction
+- **MMRDR-CFP – 2.8K images:**  
+  https://drive.google.com/drive/folders/1hr983pZ3Yt52Kbqwqcdhla9dRfBgeh5X
+
+- **MMRDR-CFP – 11.1K images:**  
+  https://drive.google.com/drive/folders/1ytnVsUmdy8fQm3kGfgJuTDpRQOSjZUlK
+
+- **DFPD – External dataset (256-image collection):**  
+  https://drive.google.com/drive/folders/117dcw4fLkR1CKdGEGM2chejQQbxG6838
+
+The `FEATURES`, `RESULTS`, and `SPLITS` folders contain CSV files and other outputs generated during the experiments.
+
+---
+
+# Part 1 – Dataset Preparation, ResNet18 Training & Feature Extraction
 
 This part focused on preparing the MMRDR-CFP colour fundus image dataset, training a ResNet18-based model, and extracting compact image features for downstream classical and quantum machine-learning models.
 
-### Dataset Preparation – MMRDR-CFP
+## Dataset Preparation – MMRDR-CFP
 
 - Matched **11,118 images** with their corresponding dataset annotations.
 - Preserved the official training and testing split.
@@ -28,7 +43,7 @@ This part focused on preparing the MMRDR-CFP colour fundus image dataset, traini
 - Applied RGB conversion, resizing to 224 × 224 pixels, and ImageNet normalization.
 - Applied random horizontal flipping during training.
 
-### ResNet18 Model Training
+## ResNet18 Model Training
 
 An ImageNet-pretrained ResNet18 was adapted for five-class diabetic retinopathy grading.
 
@@ -38,22 +53,24 @@ An ImageNet-pretrained ResNet18 was adapted for five-class diabetic retinopathy 
 
 **Training configuration:**
 
-- Architecture: ResNet18 (ImageNet pretrained)
-- Output classes: 5 (DR grades 0–4)
-- Feature dimension: 8
-- Batch size: 32
-- Epochs: 5
-- Optimizer: AdamW
-- Loss function: Weighted Cross-Entropy
-- Backbone learning rate: `1e-5`
-- Bottleneck and classifier learning rate: `1e-3`
-- Weight decay: `1e-4`
+| Setting | Configuration |
+|---|---|
+| Architecture | ResNet18 (ImageNet pretrained) |
+| Output classes | 5 (DR grades 0–4) |
+| Feature dimension | 8 |
+| Batch size | 32 |
+| Epochs | 5 |
+| Optimizer | AdamW |
+| Loss function | Weighted Cross-Entropy |
+| Backbone learning rate | `1e-5` |
+| Bottleneck and classifier learning rate | `1e-3` |
+| Weight decay | `1e-4` |
 
 The best checkpoint was selected using validation loss, with a minimum validation loss of **0.7973 at epoch 4**.
 
-**Note:** The implemented experiment fine-tuned all ResNet18 backbone layers using 7,114 training images. This differs from the original proposal, which specified a frozen backbone and a 2,000-image subset.
+**Protocol deviation:** The implemented experiment fine-tuned all ResNet18 backbone layers using 7,114 training images. This differs from the original proposal, which specified a frozen backbone and a 2,000-image subset. This difference should be considered when interpreting the final experimental results.
 
-### Feature Extraction
+## Feature Extraction
 
 The trained model was used to extract eight-dimensional feature representations for the three MMRDR-CFP splits.
 
@@ -67,7 +84,7 @@ These extracted features were used as inputs for the classical machine-learning 
 
 ---
 
-## Part 2 – Classical Machine Learning Baselines
+# Part 2 – Classical Machine Learning Baselines
 
 Four classical models were implemented to provide comparison baselines for the quantum machine-learning approach.
 
@@ -82,7 +99,7 @@ The B2 MLP contained 31 trainable parameters, closely matching the VQC model's 3
 
 B4 used a Fourier-feature representation based on the allowed frequency grid `{−1, 0, +1}⁸`.
 
-### MMRDR-CFP Test Results
+## MMRDR-CFP Test Results
 
 The models were evaluated on the official MMRDR-CFP test set using referable diabetic retinopathy as the primary binary endpoint (grade ≥ 2).
 
@@ -97,23 +114,27 @@ B4 achieved the highest AUC on the MMRDR-CFP test set, while B2 achieved the hig
 
 ---
 
-## External Validation – DFPD Dataset
+# External Validation – DFPD Dataset
 
 The trained feature extractor and classical models were evaluated on the external DFPD colour fundus image dataset.
 
-### Annotation Cleaning and Image Matching
+## Annotation Cleaning and Image Matching
 
 - Initial image collection: 255 candidate images.
 - Valid labelled images after annotation cleaning and image matching: **253**.
 - Five unavailable images and two rows without usable DR grades were excluded.
 - Valid grade distribution:
-  - Grade 0: 113
-  - Grade 1: 59
-  - Grade 2: 39
-  - Grade 3: 18
-  - Grade 4: 24
 
-### Zero-Shot Evaluation
+| DR Grade | Images |
+|---|---:|
+| Grade 0 | 113 |
+| Grade 1 | 59 |
+| Grade 2 | 39 |
+| Grade 3 | 18 |
+| Grade 4 | 24 |
+| **Total** | **253** |
+
+## Zero-Shot Evaluation
 
 The four classical models were evaluated on all 253 valid DFPD images without local adaptation.
 
@@ -124,9 +145,11 @@ The four classical models were evaluated on all 253 valid DFPD images without lo
 | B3 – RBF-SVM | 0.9410 | 0.8458 | 85.19% | 84.30% |
 | B4 – Fourier Logistic Regression | **0.9500** | 0.8221 | **96.30%** | 75.58% |
 
+These results represent zero-shot evaluation on all 253 valid labelled images, before local-label adaptation.
+
 ---
 
-## Local-Label Adaptation Experiments
+# Local-Label Adaptation Experiments – Classical Models
 
 To investigate adaptation under limited local supervision, the DFPD dataset was divided into:
 
@@ -141,7 +164,7 @@ The classical experiments used three adaptation budgets:
 
 Each budget was evaluated across **20 stratified random draws**, using the same fixed 76-image evaluation set.
 
-### Mean AUC Results
+## Mean AUC Results
 
 | Model | 25 Labels | 50 Labels | 100 Labels |
 |---|---:|---:|---:|
@@ -154,9 +177,11 @@ B4 achieved the highest mean AUC across all three adaptation budgets. B3 also sh
 
 ---
 
-## Quantum vs Classical Integration
+# Quantum vs Classical Integration
 
-The final integration notebook, `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb`, combines the classical adaptation results with the VQC results reported in the separate quantum notebook.
+The final integration notebook, `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb`, combines the classical adaptation results from Part 2 with the VQC adaptation results reported in the separate quantum notebook.
+
+The following table provides a descriptive comparison of the reported mean AUC values.
 
 | Model | 25 Labels | 50 Labels | 100 Labels |
 |---|---:|---:|---:|
@@ -168,46 +193,13 @@ The final integration notebook, `P5_Quantum_Classical_Integration_and_Final_Anal
 
 The integration comparison showed that Fourier Logistic Regression achieved the highest reported AUC across all three adaptation budgets. The VQC achieved its highest reported AUC with 50 local labels.
 
-**Important experimental limitation:** This is a descriptive comparison, not a controlled head-to-head evaluation. The quantum and classical workflows used different evaluation splits, different numbers of valid DFPD images, and different adaptation procedures. Therefore, these results do not establish definitive superiority of either approach.
+**Important experimental limitation:** This integration table is a descriptive comparison, not a controlled head-to-head evaluation. The quantum and classical workflows used different evaluation splits, different numbers of valid DFPD images, and different adaptation procedures. Consequently, these results should not be used to establish definitive superiority of either approach.
+
+The paired statistical comparison conducted separately in the quantum experiments is described in Part 3.
 
 ---
 
-## Project Files and Outputs
-
-The Part 1 and Part 2 experiments generated feature arrays, trained model checkpoints, dataset splits, evaluation results, adaptation results, and comparison graphs.
-
-The project output directories include:
-
-- `FEATURES/` – Extracted feature representations.
-- `RESULTS/` – Model evaluation metrics, prediction results, and experimental outputs.
-- `SPLITS/` – Dataset split information and related CSV files.
-
-### Main Notebooks
-
-| Notebook | Purpose |
-|---|---|
-| `model_training_and_results_p1_p2_11k_imges.ipynb` | MMRDR-CFP preparation, ResNet18 training, feature extraction and classical baseline experiments |
-| `DFPD_External_Validation_Classical_Baselines_256_images.ipynb` | DFPD annotation processing, external validation and classical adaptation |
-| `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb` | Combined VQC-versus-classical comparison and AUC visualization |
-
-### Dataset and Experiment Resources
-
-- **MMRDR-CFP – 2.8K images:** [Google Drive](https://drive.google.com/drive/folders/1hr983pZ3Yt52Kbqwqcdhla9dRfBgeh5X)
-- **MMRDR-CFP – 11.1K images:** [Google Drive](https://drive.google.com/drive/folders/1ytnVsUmdy8fQm3kGfgJuTDpRQOSjZUlK)
-- **DFPD – External dataset (256-image collection):** [Google Drive](https://drive.google.com/drive/folders/117dcw4fLkR1CKdGEGM2chejQQbxG6838)
-
----
-
-## Summary of Part 1 and Part 2
-
-Part 1 established the image-processing and feature-extraction pipeline using MMRDR-CFP and a fine-tuned ResNet18 model. Part 2 developed four classical baselines, evaluated their performance on the source dataset and external DFPD cohort, and conducted local-label adaptation experiments.
-
-The results provide the classical reference experiments for the project's broader investigation of quantum machine learning under domain shift.
-
-
----
-
-# Part 3: Quantum Machine Learning Model and Local Adaptation
+# Part 3 – Quantum Machine Learning Model and Local Adaptation
 
 ## 1. Overview
 
@@ -220,12 +212,13 @@ The main research question was:
 The quantum model was compared against four classical classification models using the same eight learned image features.
 
 The primary evaluation metric was AUC for referable diabetic retinopathy:
+
 - Grades 0–1: Non-referable DR
 - Grades 2–4: Referable DR
 
 ## 2. Quantum Feature-Map Experiments
 
-Three quantum feature maps were evaluated:
+Three quantum feature maps were evaluated.
 
 | Feature Map | Qubits | Trainable Parameters | Validation AUC |
 |---|---:|---:|---:|
@@ -268,7 +261,7 @@ The best public validation checkpoint was used for public testing and as the sta
 For quantum angle encoding, the eight learned features were scaled using MinMaxScaler.
 
 - The scaler was fitted only on the public training dataset.
-- The feature range was set to [0, π].
+- The feature range was set to `[0, π]`.
 - The same fitted scaler was reused for validation, public testing, and local clinical data.
 - No new scaler was fitted using local data.
 
@@ -292,9 +285,10 @@ The main investigation therefore focused on local low-label adaptation.
 
 ## 6. Local Clinical Dataset
 
-The local clinical cohort contained retinal images with ophthalmologist-provided DR grades.
+The quantum experiments used a cleaned local clinical cohort.
 
 After duplicate cleanup:
+
 - 253 unique retinal images were identified.
 - 252 images had usable ophthalmologist grades.
 - One image was excluded because its grade was missing.
@@ -318,26 +312,32 @@ After duplicate cleanup:
 | Referable DR | 80 |
 | **Total** | **252** |
 
+**Dataset count clarification:** Part 2 used 253 valid labelled images for its classical external validation workflow. The quantum experiments used 252 usable labelled images after excluding one additional image with a missing grade. Therefore, the two experimental workflows do not have identical local dataset sizes.
+
 ## 7. Local Low-Label Adaptation Protocol
 
-The models were evaluated using three local ophthalmologist label budgets:
+The quantum experiments evaluated three local ophthalmologist label budgets:
 
 - 25 labels
 - 50 labels
 - 100 labels
 
 For each label budget:
+
 - 20 stratified random draws were performed.
 - The remaining labelled local images in each draw were used for held-out evaluation.
-- The same split file was used for every model, allowing paired comparisons.
+- The same split file was used for all models within each label budget, enabling paired comparisons.
 - The VQC started each adaptation draw from the same best public Ry checkpoint.
 - The public feature scaler was reused for local quantum inputs.
+- No new local feature scaler was fitted.
 
-The primary endpoint was held-out local AUC for referable diabetic retinopathy.
+The held-out local AUC for referable diabetic retinopathy was the primary endpoint.
+
+The held-out evaluation set size varied according to the number of adaptation labels selected.
 
 ## 8. Local Adaptation Results
 
-The following table presents the mean local AUC for each model across the three label budgets.
+The following table presents the mean local AUC for each model across the three label budgets in the quantum experiment.
 
 | Model | 25 Labels | 50 Labels | 100 Labels |
 |---|---:|---:|---:|
@@ -347,9 +347,11 @@ The following table presents the mean local AUC for each model across the three 
 | Fourier Logistic Regression | 0.8937 | 0.9044 | 0.9175 |
 | **Ry VQC** | **0.9252** | **0.9266** | **0.9224** |
 
-The Ry VQC achieved the highest mean local AUC at all three label budgets.
+The Ry VQC achieved the highest mean local AUC at all three label budgets in this experimental workflow.
 
 Its strongest relative performance was observed when only 25 or 50 local ophthalmologist labels were available.
+
+**Comparison note:** The classical results in this section belong to the quantum experiment's own paired comparison. They are different from the Part 2 classical adaptation results and should not be mixed with the Part 2 or integration tables.
 
 ## 9. Paired Delta AUC and Statistical Analysis
 
@@ -385,11 +387,13 @@ The decision rule was that a quantum advantage was considered statistically supp
 - At 100 labels, the advantage remained supported against Logistic Regression and RBF-SVM.
 - At 100 labels, the confidence intervals against the Matched MLP and Fourier Logistic Regression included zero. Therefore, the advantage was not statistically supported against these two models.
 
+These statistical findings apply to the paired experiments reported in the quantum notebook. They do not establish statistical significance for the separate Part 2 integration comparison.
+
 ## 10. Main Findings
 
 The results indicate that the Ry VQC performed particularly well in the low-label local adaptation setting.
 
-The quantum model achieved the highest mean local AUC at 25, 50, and 100 labels. Statistical analysis supported its advantage over all four classical baselines at 25 and 50 labels.
+The quantum model achieved the highest mean local AUC at 25, 50, and 100 labels in its own experimental comparison. Statistical analysis supported its advantage over all four classical baselines at 25 and 50 labels.
 
 However, when 100 local labels were available, the quantum advantage was no longer statistically supported against the strongest classical baselines: the Matched MLP and Fourier Logistic Regression.
 
@@ -399,11 +403,12 @@ The findings do not establish that quantum models are always better than classic
 
 The experiments had several limitations:
 
-- The local clinical cohort contained only 252 usable labelled images.
+- The local clinical cohort contained only 252 usable labelled images in the quantum experiments.
 - Local adaptation was evaluated using one clinical cohort.
 - The final quantum experiments were primarily simulation-based.
 - The quantum advantage was strongest in the low-label setting.
 - At 100 labels, the advantage was not statistically supported against all strong classical baselines.
+- The Part 2 classical workflow and the quantum workflow used different local dataset sizes, evaluation splits, and adaptation procedures.
 - Additional clinical populations are required before making broader conclusions.
 
 ## 12. Future Work
@@ -431,10 +436,39 @@ The notebook was pushed to the shared project repository and the partner's repos
 
 ## 14. Partner Contribution Summary
 
-The quantum contribution implemented an 8-qubit Variational Quantum Classifier using Ry angle encoding and compared its performance with classical classification heads. The experiments evaluated public dataset performance and adaptation to a local clinical cohort using 25, 50, and 100 ophthalmologist labels.
+The quantum contribution implemented an 8-qubit Variational Quantum Classifier using Ry angle encoding and compared its performance with classical classification heads.
+
+The experiments evaluated public dataset performance and adaptation to a local clinical cohort using 25, 50, and 100 ophthalmologist labels.
 
 The results showed that the quantum classifier achieved its clearest statistically supported advantage in the low-label adaptation setting.
 
 ---
 
+# Project Files and Outputs
 
+The project generated feature arrays, trained model checkpoints, dataset splits, evaluation results, adaptation results, comparison tables, and visualizations.
+
+## Output Directories
+
+- `FEATURES/` – Extracted feature representations.
+- `RESULTS/` – Model evaluation metrics, prediction results, and experimental outputs.
+- `SPLITS/` – Dataset split information and related CSV files.
+
+## Main Notebooks
+
+| Notebook | Purpose |
+|---|---|
+| `model_training_and_results_p1_p2_11k_imges.ipynb` | MMRDR-CFP preparation, ResNet18 training, feature extraction and classical baseline experiments |
+| `DFPD_External_Validation_Classical_Baselines_256_images.ipynb` | DFPD annotation processing, external validation and classical adaptation |
+| `P4_QML_Project.ipynb` | Quantum feature-map experiments, VQC training, public testing and local quantum adaptation |
+| `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb` | Descriptive VQC-versus-classical comparison and AUC visualization |
+
+## Final Project Summary
+
+The project established a complete workflow for diabetic retinopathy classification using public retinal images and external clinical data.
+
+Part 1 developed the ResNet18 image-processing and feature-extraction pipeline. Part 2 implemented classical machine-learning baselines and evaluated their performance on the public and external datasets. Part 3 developed an 8-qubit Variational Quantum Classifier and investigated its performance under limited local-label adaptation.
+
+The quantum experiments reported a statistically supported advantage in the low-label setting against their paired classical baselines. However, the separate integration comparison was descriptive and did not establish definitive quantum superiority.
+
+Overall, the project provides an experimental investigation of classical and quantum machine-learning approaches for diabetic retinopathy classification under domain shift.
