@@ -406,6 +406,29 @@ The decision rule was that a quantum advantage was considered statistically supp
 
 These statistical findings apply to the paired experiments reported in the quantum notebook. They do not establish statistical significance for the separate Part 2 integration comparison.
 
+## P4 – Classical vs. Quantum Model Comparison
+
+The following table compares the mean AUC of four classical machine-learning models against the 8-qubit Variational Quantum Classifier (VQC) across three local adaptation budgets. All models use the same 20 shared adaptation/evaluation splits.
+
+| Model Type | Model | 25 Labels (Mean AUC) | 50 Labels (Mean AUC) | 100 Labels (Mean AUC) |
+|---|---|---:|---:|---:|
+| Classical | Logistic Regression | 0.909292 | 0.906352 | 0.914573 |
+| Classical | RBF-SVM | 0.898091 | 0.902712 | 0.899169 |
+| Classical | Matched MLP (31 Parameters) | 0.870842 | 0.899932 | 0.920478 |
+| Classical | Fourier Logistic Regression | 0.893737 | 0.904427 | 0.917498 |
+| **Quantum** | **Ry Variational Quantum Classifier (32 Parameters)** | **0.925166** | **0.926625** | **0.922446** |
+
+### Key Observations
+
+- **25 labels:** VQC achieved the highest mean AUC (0.925166), outperforming all four classical baselines.
+- **50 labels:** VQC again achieved the highest mean AUC (0.926625).
+- **100 labels:** VQC achieved the highest mean AUC (0.922446), although its advantage over the Matched MLP and Fourier Logistic Regression was not statistically established.
+- The VQC showed its clearest advantage in the low-label adaptation settings (25 and 50 labels).
+
+**Evaluation Metric:** Area Under the ROC Curve (AUC).
+
+**Experimental Protocol:** 20 paired stratified draws per adaptation budget, with identical splits across all five models.
+
 ## 10. Main Findings
 
 The results indicate that the Ry VQC performed particularly well in the low-label local adaptation setting.
