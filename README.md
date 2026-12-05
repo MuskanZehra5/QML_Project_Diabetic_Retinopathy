@@ -179,23 +179,28 @@ B4 achieved the highest mean AUC across all three adaptation budgets. B3 also sh
 
 # Quantum vs Classical Integration
 
-The final integration notebook, `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb`, combines the classical adaptation results from Part 2 with the VQC adaptation results reported in the separate quantum notebook.
+The final integration notebook, `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb`, combines the P4 local adaptation results from the classical and quantum workflows.
 
-The following table provides a descriptive comparison of the reported mean AUC values.
+**P2 and P4 are separate experiments and must not be mixed:**
+
+- **P2:** The original DFPD external validation and historical fixed-evaluation adaptation experiment. It uses an adaptation pool of 177 images and a fixed evaluation set of 76 images.
+- **P4:** The newer shared-split local low-label adaptation experiment. It uses 252 labelled local images and the authoritative `local_adaptation_splits.csv` file. The exact same adaptation/evaluation assignments are used by all classical models and the VQC.
+
+The P4 mean AUC results are shown below.
 
 | Model | 25 Labels | 50 Labels | 100 Labels |
 |---|---:|---:|---:|
-| B1 – Logistic Regression | 0.9334 | 0.9341 | 0.9348 |
-| B2 – Parameter-Matched MLP | 0.9189 | 0.9390 | 0.9370 |
-| B3 – RBF-SVM | 0.9422 | 0.9433 | 0.9440 |
-| B4 – Fourier Logistic Regression | **0.9497** | **0.9500** | **0.9509** |
-| VQC – Quantum Model | 0.9252 | 0.9266 | 0.9224 |
+| Logistic Regression | 0.909292 | 0.906352 | 0.914573 |
+| RBF-SVM | 0.898091 | 0.902712 | 0.899169 |
+| Matched MLP | 0.870842 | 0.899932 | 0.920478 |
+| Fourier Logistic | 0.893737 | 0.904427 | 0.917498 |
+| **Ry VQC** | **0.925166** | **0.926625** | **0.922446** |
 
-The integration comparison showed that Fourier Logistic Regression achieved the highest reported AUC across all three adaptation budgets. The VQC achieved its highest reported AUC with 50 local labels.
+The paired analysis compares the VQC and each classical model on the same 20 draws for each label budget. Delta AUC is calculated as `VQC AUC − Classical AUC`, with 10,000 paired bootstrap resamples and random seed 42.
 
-**Important experimental limitation:** This integration table is a descriptive comparison, not a controlled head-to-head evaluation. The quantum and classical workflows used different evaluation splits, different numbers of valid DFPD images, and different adaptation procedures. Consequently, these results should not be used to establish definitive superiority of either approach.
+The VQC's advantage was supported against all four classical baselines at 25 and 50 labels. At 100 labels, the advantage was supported against Logistic Regression and RBF-SVM, but was not statistically established against the Matched MLP or Fourier Logistic Regression because those confidence intervals included zero.
 
-The paired statistical comparison conducted separately in the quantum experiments is described in Part 3.
+This P4 paired comparison is the controlled head-to-head analysis. The historical P2 results remain useful for their original external-validation and fixed-evaluation questions, but are not part of the P4 paired comparison.
 
 ---
 
@@ -314,30 +319,42 @@ After duplicate cleanup:
 
 **Dataset count clarification:** Part 2 used 253 valid labelled images for its classical external validation workflow. The quantum experiments used 252 usable labelled images after excluding one additional image with a missing grade. Therefore, the two experimental workflows do not have identical local dataset sizes.
 
-## 7. Local Low-Label Adaptation Protocol
+## 7. P4 Shared-Split Local Low-Label Adaptation Protocol
 
-The quantum experiments evaluated three local ophthalmologist label budgets:
+The P4 experiment evaluated three local ophthalmologist label budgets:
 
 - 25 labels
 - 50 labels
 - 100 labels
 
+The cleaned local feature file was `local_8_features_labeled.csv`. It contained 252 labelled images: 172 non-referable and 80 referable.
+
+The authoritative split file was `local_adaptation_splits.csv`. The existing split assignments were loaded and validated rather than regenerated.
+
 For each label budget:
 
-- 20 stratified random draws were performed.
+- 20 stratified draws were performed.
 - The remaining labelled local images in each draw were used for held-out evaluation.
-- The same split file was used for all models within each label budget, enabling paired comparisons.
+- The exact same adaptation and evaluation assignments were used for every classical model and the VQC.
 - The VQC started each adaptation draw from the same best public Ry checkpoint.
 - The public feature scaler was reused for local quantum inputs.
 - No new local feature scaler was fitted.
 
+The resulting evaluation set sizes were:
+
+| Adaptation Labels | Evaluation Images |
+|---|---:|
+| 25 | 227 |
+| 50 | 202 |
+| 100 | 152 |
+
+The notebook validates expected split keys, duplicate IDs, disjoint adaptation/evaluation IDs, complete coverage of all 252 labelled images, and the presence of both classes in each evaluation set.
+
 The held-out local AUC for referable diabetic retinopathy was the primary endpoint.
 
-The held-out evaluation set size varied according to the number of adaptation labels selected.
+## 8. P4 Local Adaptation Results
 
-## 8. Local Adaptation Results
-
-The following table presents the mean local AUC for each model across the three label budgets in the quantum experiment.
+The following table presents the mean local AUC for each model across the three label budgets using the authoritative P4 shared splits. The classical results in this table are from the updated classical-baselines notebook; the VQC results are from the quantum workflow.
 
 | Model | 25 Labels | 50 Labels | 100 Labels |
 |---|---:|---:|---:|
@@ -355,11 +372,11 @@ Its strongest relative performance was observed when only 25 or 50 local ophthal
 
 ## 9. Paired Delta AUC and Statistical Analysis
 
-To evaluate the difference between the quantum and classical models, paired Delta AUC was calculated:
+To evaluate the difference between the quantum and classical models on the same P4 draws, paired Delta AUC was calculated:
 
 **Delta AUC = AUC_quantum − AUC_classical**
 
-A 95% bootstrap confidence interval was calculated across the 20 paired adaptation draws.
+A 95% bootstrap confidence interval was calculated from the 20 paired adaptation-draw differences, using 10,000 bootstrap resamples and random seed 42.
 
 The decision rule was that a quantum advantage was considered statistically supported only when the entire 95% confidence interval was above zero.
 
@@ -408,7 +425,7 @@ The experiments had several limitations:
 - The final quantum experiments were primarily simulation-based.
 - The quantum advantage was strongest in the low-label setting.
 - At 100 labels, the advantage was not statistically supported against all strong classical baselines.
-- The Part 2 classical workflow and the quantum workflow used different local dataset sizes, evaluation splits, and adaptation procedures.
+- The historical P2 classical workflow and the P4 shared-split workflow use different local dataset sizes, evaluation splits, and adaptation procedures. P2 and P4 results must therefore remain separate.
 - Additional clinical populations are required before making broader conclusions.
 
 ## 12. Future Work
@@ -459,9 +476,9 @@ The project generated feature arrays, trained model checkpoints, dataset splits,
 | Notebook | Purpose |
 |---|---|
 | `model_training_and_results_p1_p2_11k_imges.ipynb` | MMRDR-CFP preparation, ResNet18 training, feature extraction and classical baseline experiments |
-| `DFPD_External_Validation_Classical_Baselines_256_images.ipynb` | DFPD annotation processing, external validation and classical adaptation |
+| `P2_DFPD_External_Validation_Classical_Baselines_256_images.ipynb` | Preserves P2 DFPD annotation processing, B1–B4 external validation and historical P2 adaptation; also contains the P4 classical local adaptation experiments |
 | `P4_QML_Project.ipynb` | Quantum feature-map experiments, VQC training, public testing and local quantum adaptation |
-| `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb` | Descriptive VQC-versus-classical comparison and AUC visualization |
+| `P5_Quantum_Classical_Integration_and_Final_Analysis.ipynb` | P4 shared-split quantum-classical integration, paired comparisons, and final AUC visualization |
 
 ## Final Project Summary
 
